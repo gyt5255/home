@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>午辰工作室 · WUCHEN STUDIO — 小游戏开发 / 工具开发</title>
+<meta name="description" content="午辰工作室，专注小游戏开发与工具开发。用创意和技术，把有趣的想法变成现实。">
+<link rel="icon" href="logo.png" type="image/png">
+<style>
+/* ===== 基础变量 & 重置 ===== */
+:root{
+  --bg:#0a0a0a;
+  --bg-soft:#111111;
+  --card:#151515;
+  --neon:#d4ff00;
+  --neon-deep:#b6e000;
+  --neon-glow:rgba(212,255,0,.45);
+  --white:#ffffff;
+  --muted:#9b9b9b;
+  --line:#282828;
+  --sketch:255px 15px 225px 15px/15px 225px 15px 255px;
+  --sketch2:15px 225px 15px 255px/255px 15px 225px 15px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  overflow-x:hidden;
+  line-height:1.6;
+}
+a{text-decoration:none;color:inherit}
+img{display:block;max-width:100%}
+::selection{background:var(--neon);color:#000}
+
+/* 滚动条 */
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--neon-deep);border-radius:10px;border:2px solid var(--bg)}
+
+/* ===== 通用组件 ===== */
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.section{padding:110px 0}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:13px;font-weight:700;letter-spacing:3px;
+  color:var(--neon);text-transform:uppercase;
+}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--neon)}
+.sec-title{
+  font-size:clamp(30px,5vw,52px);font-weight:900;line-height:1.2;
+  margin:16px 0 18px;letter-spacing:-1px;
+}
+.sec-title em{color:var(--neon);font-style:normal;position:relative}
+.sec-desc{color:var(--muted);font-size:16px;max-width:600px}
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+.reveal.show{opacity:1;transform:none}
+
+/* 手绘按钮 */
+.btn{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:15px 30px;font-size:15px;font-weight:800;
+  border:2px solid var(--white);
+  border-radius:var(--sketch);
+  cursor:pointer;transition:.25s ease;position:relative;
+}
+.btn-neon{background:var(--neon);color:#000;border-color:var(--neon)}
+.btn-neon:hover{transform:translate(-2px,-2px) rotate(-1deg);box-shadow:6px 6px 0 var(--neon-glow)}
+.btn-ghost{background:transparent;color:var(--white)}
+.btn-ghost:hover{color:var(--neon);border-color:var(--neon);transform:translate(-2px,-2px)}
+
+/* 星星装饰 */
+.spark{position:absolute;color:var(--neon);animation:twinkle 3s ease-in-out infinite;pointer-events:none;line-height:1}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+
+/* ===== 背景粒子画布 ===== */
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+
+/* ===== 导航栏 ===== */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  transition:.35s ease;padding:18px 0;
+}
+header.scrolled{
+  background:rgba(10,10,10,.88);backdrop-filter:blur(14px);
+  padding:11px 0;border-bottom:1px solid var(--line);
+}
+.nav{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:20px;letter-spacing:1px}
+.brand img{width:44px;height:44px;object-fit:contain}
+.brand b{color:var(--neon)}
+.nav-links{display:flex;align-items:center;gap:34px}
+.nav-links a{font-size:14px;font-weight:600;color:#ccc;transition:.2s;position:relative}
+.nav-links a:hover{color:var(--neon)}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-6px;width:0;height:2px;background:var(--neon);transition:.25s}
+.nav-links a:hover::after{width:100%}
+.nav-cta{padding:10px 20px!important;border:2px solid var(--neon);border-radius:var(--sketch);color:var(--neon)!important}
+.nav-cta:hover{background:var(--neon);color:#000!important}
+.nav-cta::after{display:none}
+.menu-toggle{display:none;background:none;border:none;cursor:pointer;width:34px;height:34px}
+.menu-toggle span{display:block;height:3px;background:var(--white);margin:6px 0;border-radius:3px;transition:.3s}
+
+/* ===== Hero ===== */
+.hero{
+  position:relative;min-height:100vh;display:flex;align-items:center;
+  padding-top:100px;overflow:hidden;
+}
+.hero::before{
+  content:"";position:absolute;width:640px;height:640px;right:-120px;top:50%;
+  transform:translateY(-50%);border-radius:50%;
+  background:radial-gradient(circle,var(--neon-glow),transparent 68%);
+  filter:blur(30px);opacity:.5;pointer-events:none;
+}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:50px;align-items:center;position:relative;z-index:2}
+.hero-tag{
+  display:inline-block;padding:7px 16px;border:1.5px solid var(--neon);
+  border-radius:var(--sketch2);color:var(--neon);font-size:12px;
+  font-weight:700;letter-spacing:2px;margin-bottom:24px;
+}
+.hero h1{
+  font-size:clamp(54px,8vw,96px);font-weight:900;line-height:1.02;
+  letter-spacing:-3px;margin-bottom:8px;
+}
+.hero h1 .outline{
+  color:transparent;-webkit-text-stroke:2px var(--white);
+}
+.hero h1 .fill{color:var(--neon);text-shadow:5px 5px 0 rgba(212,255,0,.18)}
+.hero-sub{font-size:clamp(20px,3vw,30px);font-weight:800;margin:6px 0 20px;letter-spacing:2px}
+.hero-sub span{color:var(--neon)}
+.hero-desc{color:var(--muted);font-size:16px;max-width:480px;margin-bottom:34px}
+.hero-desc strong{color:#ddd}
+.hero-btns{display:flex;gap:16px;flex-wrap:wrap}
+.hero-stats{display:flex;gap:38px;margin-top:52px;padding-top:28px;border-top:1px solid var(--line);width:max-content;max-width:100%}
+.hero-stats b{display:block;font-size:34px;font-weight:900;color:var(--neon);line-height:1}
+.hero-stats small{font-size:12px;color:var(--muted);letter-spacing:1px}
+
+/* Logo 展示 */
+.hero-logo{position:relative;display:flex;justify-content:center;align-items:center}
+.hero-logo .frame{
+  position:relative;width:100%;max-width:480px;aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.hero-logo .glow-ring{
+  position:absolute;inset:-6%;border:2px dashed var(--neon);border-radius:46% 54% 57% 43%/50% 45% 55% 50%;
+  animation:spin 26s linear infinite;opacity:.45;
+}
+.hero-logo img{
+  width:88%;z-index:2;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6));
+  animation:float 6s ease-in-out infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-16px) rotate(2deg)}}
+.hero-logo .s1{top:2%;left:6%;font-size:44px}
+.hero-logo .s2{bottom:8%;right:2%;font-size:34px;animation-delay:.8s}
+.hero-logo .s3{top:30%;right:-2%;font-size:26px;animation-delay:1.5s}
+
+/* 向下滚动提示 */
+.scroll-hint{
+  position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  z-index:3;font-size:11px;letter-spacing:3px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.scroll-hint i{width:1px;height:38px;background:linear-gradient(var(--neon),transparent);animation:drop 1.8s ease-in-out infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ===== 跑马灯 ===== */
+.marquee{
+  background:var(--neon);color:#000;overflow:hidden;padding:14px 0;
+  transform:rotate(-1.2deg) scale(1.02);position:relative;z-index:5;
+  box-shadow:0 8px 30px rgba(212,255,0,.15);
+}
+.marquee-track{display:flex;gap:40px;white-space:nowrap;width:max-content;animation:marquee 24s linear infinite}
+.marquee-track span{font-weight:900;font-size:20px;letter-spacing:1px;display:flex;align-items:center;gap:40px}
+.marquee-track span::after{content:"✦";font-size:22px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* ===== 关于 ===== */
+.about{position:relative}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+.about-visual{position:relative}
+.about-visual .big-mark{
+  font-size:200px;font-weight:900;color:transparent;-webkit-text-stroke:2px var(--neon);
+  line-height:.8;opacity:.25;letter-spacing:-10px;user-select:none;
+}
+.about-visual .mini-card{
+  position:absolute;background:var(--card);border:2px solid var(--line);
+  border-radius:var(--sketch);padding:18px 22px;box-shadow:6px 6px 0 rgba(212,255,0,.12);
+}
+.about-visual .mini-card b{color:var(--neon);font-size:26px;display:block}
+.about-visual .mini-card small{color:var(--muted);font-size:12px}
+.about-visual .mc1{top:6%;right:2%}
+.about-visual .mc2{bottom:8%;left:0}
+.about-text p{color:var(--muted);margin-bottom:18px;font-size:15.5px}
+.about-text p strong{color:#e8e8e8}
+.feature-list{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.feature-list div{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:#ddd}
+.feature-list i{
+  flex:0 0 22px;height:22px;border-radius:50%;background:var(--neon);color:#000;
+  display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:900;margin-top:2px;
+}
+
+/* ===== 服务 ===== */
+.services{background:var(--bg-soft)}
+.svc-head{text-align:center;max-width:640px;margin:0 auto 56px}
+.svc-head .eyebrow::before{display:none}
+.svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.svc-card{
+  position:relative;background:var(--card);border:2px solid var(--line);
+  border-radius:var(--sketch);padding:44px 38px;overflow:hidden;
+  transition:.35s cubic-bezier(.2,.8,.2,1);
+}
+.svc-card:nth-child(2){border-radius:var(--sketch2)}
+.svc-card:hover{transform:translateY(-8px) rotate(-.5deg);border-color:var(--neon);box-shadow:10px 12px 0 rgba(212,255,0,.12)}
+.svc-icon{
+  width:66px;height:66px;border:2px solid var(--neon);border-radius:var(--sketch2);
+  display:grid;place-items:center;font-size:30px;margin-bottom:24px;
+  background:rgba(212,255,0,.06);
+}
+.svc-num{position:absolute;top:22px;right:30px;font-size:72px;font-weight:900;color:rgba(255,255,255,.04)}
+.svc-card h3{font-size:26px;margin-bottom:12px}
+.svc-card h3 span{color:var(--neon)}
+.svc-card p{color:var(--muted);font-size:14.5px;margin-bottom:22px}
+.tags{display:flex;flex-wrap:wrap;gap:9px}
+.tags span{
+  font-size:12px;color:#cfcfcf;padding:6px 13px;border:1px solid var(--line);
+  border-radius:20px;transition:.2s;
+}
+.svc-card:hover .tags span{border-color:#4a5500;color:var(--neon)}
+
+/* ===== 作品 ===== */
+.work-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:48px}
+.work-card{
+  background:var(--card);border:2px solid var(--line);border-radius:var(--sketch);
+  overflow:hidden;transition:.35s;position:relative;
+}
+.work-card:nth-child(2n){border-radius:var(--sketch2)}
+.work-card:hover{transform:translateY(-6px);border-color:var(--neon)}
+.work-thumb{
+  height:180px;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 50% 40%,#232500,#141414 70%);
+  font-size:64px;
+}
+.work-thumb::after{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(212,255,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(212,255,0,.05) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.work-badge{
+  position:absolute;top:14px;left:14px;z-index:2;font-size:11px;font-weight:800;
+  padding:5px 12px;background:var(--neon);color:#000;border-radius:20px;
+}
+.work-card:nth-child(2) .work-badge,.work-card:nth-child(4) .work-badge{background:#fff}
+.work-body{padding:22px}
+.work-body h4{font-size:18px;margin-bottom:8px}
+.work-body p{font-size:13px;color:var(--muted)}
+.work-more{
+  margin-top:44px;text-align:center;
+}
+.work-more .btn{margin:0 auto}
+
+/* ===== 流程 ===== */
+.process{background:var(--bg-soft)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:52px;position:relative}
+.steps::before{content:"";position:absolute;top:34px;left:8%;right:8%;height:2px;border-top:2px dashed #333;z-index:0}
+.step{position:relative;z-index:1;text-align:center}
+.step .dot{
+  width:68px;height:68px;margin:0 auto 20px;border-radius:50%;
+  background:var(--bg-soft);border:2px solid var(--neon);
+  display:grid;place-items:center;font-size:26px;font-weight:900;color:var(--neon);
+  box-shadow:0 0 0 8px var(--bg-soft);
+}
+.step h4{font-size:18px;margin-bottom:8px}
+.step p{font-size:13px;color:var(--muted)}
+
+/* ===== 联系 CTA ===== */
+.cta{
+  position:relative;text-align:center;padding:110px 24px;overflow:hidden;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.cta::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(212,255,0,.09),transparent 65%);
+}
+.cta-inner{position:relative;z-index:2;max-width:700px;margin:0 auto}
+.cta .spark{font-size:40px}
+.cta h2{font-size:clamp(34px,6vw,64px);font-weight:900;line-height:1.15;margin:18px 0}
+.cta h2 em{color:var(--neon);font-style:normal}
+.cta p{color:var(--muted);margin-bottom:32px;font-size:16px}
+.cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.cta .s1{top:16%;left:12%}.cta .s2{top:24%;right:14%;animation-delay:1s}
+.cta .s3{bottom:18%;left:20%;animation-delay:.5s}.cta .s4{bottom:22%;right:10%;animation-delay:1.6s}
+
+/* ===== 页脚 ===== */
+footer{padding:64px 0 28px}
+.foot-grid{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap;padding-bottom:40px;border-bottom:1px solid var(--line)}
+.foot-brand img{width:60px;height:60px;margin-bottom:16px}
+.foot-brand p{color:var(--muted);font-size:13px;max-width:280px}
+.foot-col h5{font-size:14px;margin-bottom:16px;letter-spacing:1px}
+.foot-col a{display:block;color:var(--muted);font-size:13px;margin-bottom:10px;transition:.2s}
+.foot-col a:hover{color:var(--neon)}
+.foot-bottom{text-align:center;padding-top:26px;color:#666;font-size:12px;letter-spacing:1px}
+.foot-bottom span{color:var(--neon)}
+
+/* ===== 响应式 ===== */
+@media(max-width:900px){
+  .hero-grid,.about-grid,.svc-grid{grid-template-columns:1fr}
+  .hero-logo{order:-1}.hero-logo .frame{max-width:340px;margin:0 auto}
+  .work-grid{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr);gap:40px 24px}
+  .steps::before{display:none}
+  .nav-links{
+    position:fixed;top:0;right:-100%;width:70%;max-width:300px;height:100vh;
+    background:var(--bg-soft);flex-direction:column;justify-content:center;
+    gap:26px;transition:.35s ease;border-left:2px solid var(--line);
+  }
+  .nav-links.open{right:0}
+  .menu-toggle{display:block;z-index:101}
+  .menu-toggle.active span:nth-child(1){transform:translateY(9px) rotate(45deg)}
+  .menu-toggle.active span:nth-child(2){opacity:0}
+  .menu-toggle.active span:nth-child(3){transform:translateY(-9px) rotate(-45deg)}
+}
+@media(max-width:600px){
+  .section{padding:80px 0}
+  .work-grid,.feature-list{grid-template-columns:1fr}
+  .hero-stats{gap:22px}
+  .hero-stats b{font-size:26px}
+  .foot-grid{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<header id="header">
+  <div class="wrap nav">
+    <a href="#top" class="brand"><img src="logo.png" alt="午辰工作室"><span>午辰<b>工作室</b></span></a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#about">关于我们</a>
+      <a href="#services">服务能力</a>
+      <a href="#works">作品展示</a>
+      <a href="#process">想法实现</a>
+      <a href="#contact" class="nav-cta">联系我们</a>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-label="菜单"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<!-- ===== Hero ===== -->
+<section class="hero" id="top">
+  <canvas id="fx"></canvas>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="hero-tag reveal">WUCHEN STUDIO · 创意工作室</span>
+      <h1 class="reveal"><span class="fill">WC!</span><br><span class="outline">午辰</span>工作室</h1>
+      <div class="hero-sub reveal">专注 <span>小游戏</span> 与 <span>工具</span> 开发</div>
+      <p class="hero-desc reveal">我们是一支热爱创造的小团队，把天马行空的想法变成<strong>好玩的游戏</strong>和<strong>好用的工具</strong>。简单、有趣、不设限。</p>
+      <div class="hero-btns reveal">
+        <a href="#works" class="btn btn-neon">探索作品 <span>→</span></a>
+        <a href="#contact" class="btn btn-ghost">聊聊想法 <span>✦</span></a>
+      </div>
+      <div class="hero-stats reveal">
+        <div><b data-num="7">0</b><small>款小游戏</small></div>
+        <div><b data-num="9">0</b><small>个工具</small></div>
+        <div><b data-num="100">0</b><small>% 热爱</small></div>
+      </div>
+    </div>
+    <div class="hero-logo reveal">
+      <div class="frame">
+        <div class="glow-ring"></div>
+        <span class="spark s1">✦</span>
+        <span class="spark s2">✧</span>
+        <span class="spark s3">✦</span>
+        <img src="logo.png" alt="午辰工作室 Logo">
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>SCROLL</span><i></i></div>
+</section>
+
+<!-- ===== 跑马灯 ===== -->
+<div class="marquee">
+  <div class="marquee-track">
+    <span>小游戏开发 ✦ 工具开发 ✦ 创意无限 ✦ 有趣至上 ✦ 把想法变成现实 ✦</span>
+    <span>小游戏开发 ✦ 工具开发 ✦ 创意无限 ✦ 有趣至上 ✦ 把想法变成现实 ✦</span>
+  </div>
+</div>
+
+<!-- ===== 关于 ===== -->
+<section class="section about" id="about">
+  <div class="wrap about-grid">
+    <div class="about-visual reveal">
+      <div class="big-mark">WC!</div>
+      <div class="mini-card mc1"><b>好玩 · 好用</b><small>每一件作品都用心打磨</small></div>
+      <div class="mini-card mc2"><b>创意不设限</b><small>小团队，大脑洞</small></div>
+    </div>
+    <div class="about-text reveal">
+      <span class="eyebrow">ABOUT US / 关于我们</span>
+      <h2 class="sec-title">小小的<em>工作室</em><br>大大的<em>创造力</em></h2>
+      <p>午辰工作室专注于<strong>小游戏开发</strong>与<strong>工具开发</strong>。我们相信，好的产品不一定庞大，但一定有趣、好用、让人会心一笑。</p>
+      <p>从玩法设计到程序实现，从界面美化到最终上线，我们全程参与，只为把每一个点子打磨成让人眼前一亮的作品。</p>
+      <div class="feature-list">
+        <div><i>✓</i><span>轻量快速，体验流畅</span></div>
+        <div><i>✓</i><span>创意玩法，独特设计</span></div>
+        <div><i>✓</i><span>注重细节，用心打磨</span></div>
+        <div><i>✓</i><span>沟通顺畅，响应及时</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 服务 ===== -->
+<section class="section services" id="services">
+  <div class="wrap">
+    <div class="svc-head reveal">
+      <span class="eyebrow">WHAT WE DO / 服务能力</span>
+      <h2 class="sec-title">我们<span style="color:var(--neon)">做什么</span></h2>
+      <p class="sec-desc" style="margin:0 auto">两大核心方向，用技术和创意解决真实想法。</p>
+    </div>
+    <div class="svc-grid">
+      <div class="svc-card reveal">
+        <span class="svc-num">01</span>
+        <div class="svc-icon">🎮</div>
+        <h3>小游戏<span>开发</span></h3>
+        <p>休闲闯关、益智解谜、反应挑战……我们擅长打造上手简单、让人停不下来的轻量小游戏，支持网页与移动端。</p>
+        <div class="tags"><span>休闲益智</span><span>闯关挑战</span><span>H5 小游戏</span><span>玩法设计</span></div>
+      </div>
+      <div class="svc-card reveal">
+        <span class="svc-num">02</span>
+        <div class="svc-icon">🛠️</div>
+        <h3>工具<span>开发</span></h3>
+        <p>图片处理、格式转换、效率辅助……专注解决日常小痛点，做简洁好用、打开即用的实用工具，让生活更省心。</p>
+        <div class="tags"><span>图片工具</span><span>效率辅助</span><span>在线转换</span><span>日常使用</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 作品 ===== -->
+<section class="section" id="works">
+  <div class="wrap">
+    <div style="text-align:center" class="reveal">
+      <span class="eyebrow">OUR WORKS / 作品展示</span>
+      <h2 class="sec-title">看看我们<em>玩</em>过什么</h2>
+      <p class="sec-desc" style="margin:0 auto">部分精选作品，每一款都是一次有趣的尝试。</p>
+    </div>
+    <div class="work-grid">
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">小游戏</span>🕹️</div>
+        <div class="work-body"><h4>霓虹打砖块</h4><p>节奏感十足的弹幕闯关小游戏</p></div>
+      </div>
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">工具</span>🖼️</div>
+        <div class="work-body"><h4>图片压缩助手</h4><p>一键压缩图片，画质清晰体积更小</p></div>
+      </div>
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">小游戏</span>🧩</div>
+        <div class="work-body"><h4>方块谜题</h4><p>烧脑又上头的益智拼图游戏</p></div>
+      </div>
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">工具</span>🔄</div>
+        <div class="work-body"><h4>格式转换站</h4><p>常用文件格式在线快速互转</p></div>
+      </div>
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">小游戏</span>🎯</div>
+        <div class="work-body"><h4>飞机大作战</h4><p>爽快射击，挑战你的反应极限</p></div>
+      </div>
+      <div class="work-card reveal">
+        <div class="work-thumb"><span class="work-badge">工具</span>🎲</div>
+        <div class="work-body"><h4>随机决策器</h4><p>选择困难症的贴心小帮手</p></div>
+      </div>
+    </div>
+    <div class="work-more reveal"><a href="#contact" class="btn btn-ghost">有想法？一起做一个 →</a></div>
+  </div>
+</section>
+
+<!-- ===== 流程 ===== -->
+<section class="section process" id="process">
+  <div class="wrap">
+    <div style="text-align:center" class="reveal">
+      <span class="eyebrow">Turning ideas into reality/ 想法实现</span>
+      <h2 class="sec-title">四步，把想法<em>实现</em></h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><div class="dot">1</div><h4>聊聊想法</h4><p>说出你的想法和脑洞</p></div>
+      <div class="step reveal"><div class="dot">2</div><h4>确定方案</h4><p>规划玩法与功能细节</p></div>
+      <div class="step reveal"><div class="dot">3</div><h4>动手开发</h4><p>设计、编码、反复打磨</p></div>
+      <div class="step reveal"><div class="dot">4</div><h4>上线交付</h4><p>测试通过，开心发布</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 联系 CTA ===== -->
+<section class="cta" id="contact">
+  <span class="spark s1">✦</span><span class="spark s2">✧</span>
+  <span class="spark s3">✦</span><span class="spark s4">✧</span>
+  <div class="cta-inner reveal">
+    <span class="eyebrow">LET'S TALK / 联系我们</span>
+    <h2>有好玩的想法？<br><em>一起把它做出来！</em></h2>
+    <p>无论是小游戏还是工具，欢迎随时来找我们聊聊。</p>
+    <div class="cta-btns">
+      <a href="mailto:what.sun@qq.com" class="btn btn-neon">发邮件给我们 ✉</a>
+      <a href="#top" class="btn btn-ghost">回到顶部 ↑</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 页脚 ===== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <img src="logo.png" alt="午辰工作室">
+        <p>专注小游戏与工具开发，用创意和技术，把有趣的想法变成现实。</p>
+      </div>
+      <div class="foot-col">
+        <h5>导航</h5>
+        <a href="#about">关于我们</a><a href="#services">服务能力</a>
+        <a href="#works">作品展示</a><a href="#process">想法实现</a>
+      </div>
+      <div class="foot-col">
+        <h5>业务</h5>
+        <a href="#services">小游戏开发</a><a href="#services">工具开发</a>
+        <a href="#contact">奇思妙想</a>
+      </div>
+      <div class="foot-col">
+        <h5>联系</h5>
+        <a href="mailto:what.sun@qq.com">what.sun@qq.com</a>
+        <a href="#contact">工作室咨询</a>
+      </div>
+    </div>
+    <div class="foot-bottom">© 2026 <span>午辰工作室</span> WUCHEN STUDIO · Made with ✦ and fun</div>
+  </div>
+</footer>
+
+<script>
+// ===== 导航栏滚动效果 =====
+const header = document.getElementById('header');
+window.addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// ===== 移动端菜单 =====
+const menuToggle = document.getElementById('menuToggle');
+const navLinks = document.getElementById('navLinks');
+menuToggle.addEventListener('click', () => {
+  menuToggle.classList.toggle('active');
+  navLinks.classList.toggle('open');
+});
+navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  menuToggle.classList.remove('active');
+  navLinks.classList.remove('open');
+}));
+
+// ===== 滚动显示动画 =====
+const reveals = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('show'), (i % 4) * 80);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+reveals.forEach(el => io.observe(el));
+
+// ===== 数字滚动 =====
+const nums = document.querySelectorAll('[data-num]');
+const numIO = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const target = +e.target.dataset.num;
+      let cur = 0;
+      const step = Math.max(1, Math.ceil(target / 40));
+      const timer = setInterval(() => {
+        cur += step;
+        if (cur >= target) { cur = target; clearInterval(timer); }
+        e.target.textContent = cur + (target === 100 ? '%' : '+');
+      }, 30);
+      numIO.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+nums.forEach(n => numIO.observe(n));
+
+// ===== Hero 荧光粒子画布 =====
+const canvas = document.getElementById('fx');
+const ctx = canvas.getContext('2d');
+let particles = [], w, h;
+function resize() {
+  w = canvas.width = canvas.offsetWidth;
+  h = canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+for (let i = 0; i < 70; i++) {
+  particles.push({
+    x: Math.random() * w, y: Math.random() * h,
+    r: Math.random() * 2 + .5,
+    vx: (Math.random() - .5) * .4,
+    vy: -(Math.random() * .5 + .2),
+    a: Math.random() * .6 + .2
+  });
+}
+function draw() {
+  ctx.clearRect(0, 0, w, h);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < -5) { p.y = h + 5; p.x = Math.random() * w; }
+    if (p.x < -5) p.x = w + 5;
+    if (p.x > w + 5) p.x = -5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(212,255,0,' + p.a + ')';
+    ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
